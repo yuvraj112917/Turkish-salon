@@ -1,0 +1,49 @@
+name: Add salon images
+
+on:
+  push:
+    paths:
+      - '.github/workflows/add-images.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download salon photos
+        run: |
+          mkdir -p images
+          curl -fsSL -o images/hero.jpg      "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/hero_20261202_181438_16c85f98.jpg"
+          curl -fsSL -o images/about.jpg     "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/about_20261202_181432_eed23b71.jpg"
+          curl -fsSL -o images/exterior.jpg  "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/exterior_20261202_181432_298ae3be.jpg"
+          curl -fsSL -o images/gallery-1.jpg "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/gallery-1_20261202_181435_fd755216.jpg"
+          curl -fsSL -o images/gallery-2.jpg "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/gallery-2_20261202_181436_90f85715.jpg"
+          curl -fsSL -o images/gallery-3.jpg "https://ztcglnfbxaupzowuocte.supabase.co/storage/v1/object/public/image-uploads/loaded_images/gallery-3_20261202_181438_deb0f599.jpg"
+          ls -la images
+          file images/*.jpg
+
+      - name: Verify all six are real JPEGs
+        run: |
+          for f in hero about exterior gallery-1 gallery-2 gallery-3; do
+            test -s "images/$f.jpg" || { echo "MISSING images/$f.jpg"; exit 1; }
+            file "images/$f.jpg" | grep -q JPEG || { echo "NOT A JPEG: images/$f.jpg"; exit 1; }
+          done
+          echo "All six images verified."
+
+      - name: Commit images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Add salon photos to images folder"
+            git push
+          fi
